@@ -57,13 +57,13 @@ public class SettingsFragment extends Fragment
 
     /** 手风琴面板：同一时间只展开一个（同步控制台独立成页后不再占用一个面板） */
     private static final int[] PANEL_HEADERS = {
-            R.id.hdrMode, R.id.hdrSource, R.id.hdrPlay, R.id.hdrAdFilter,
+            R.id.hdrMode, R.id.hdrSource, R.id.hdrPlay, R.id.hdrPush, R.id.hdrAdFilter,
             R.id.hdrProxy, R.id.hdrCache, R.id.hdrApp};
     private static final int[] PANEL_BODIES = {
-            R.id.panelMode, R.id.panelSource, R.id.panelPlay, R.id.panelAdFilter,
+            R.id.panelMode, R.id.panelSource, R.id.panelPlay, R.id.panelPush, R.id.panelAdFilter,
             R.id.panelProxy, R.id.panelCache, R.id.panelApp};
     private static final int[] PANEL_ARROWS = {
-            R.id.arMode, R.id.arSource, R.id.arPlay, R.id.arAdFilter,
+            R.id.arMode, R.id.arSource, R.id.arPlay, R.id.arPush, R.id.arAdFilter,
             R.id.arProxy, R.id.arCache, R.id.arApp};
 
     /** 初始化手风琴：点头部切换，展开一个自动收起其他（默认展开第一个） */
@@ -197,6 +197,53 @@ public class SettingsFragment extends Fragment
         swStreamTools = v.findViewById(R.id.swStreamTools);
         swStreamTools.setChecked(PrefStore.get().showStreamTools());
         swStreamTools.setOnCheckedChangeListener((bv, on) -> PrefStore.get().setShowStreamTools(on));
+
+        // 电视推送：IP / 端口 / 测试连接（播放页右上角「TV」按钮的目标地址）
+        final EditText inPushHost = v.findViewById(R.id.inputPushHost);
+        final EditText inPushPort = v.findViewById(R.id.inputPushPort);
+        final TextView tvPushState = v.findViewById(R.id.tvPushState);
+        final TextView tvPushHint = v.findViewById(R.id.tvPushHint);
+        inPushHost.setText(PrefStore.get().pushHost());
+        inPushPort.setText(String.valueOf(PrefStore.get().pushPort()));
+        renderPushState(tvPushState);
+
+        v.findViewById(R.id.btnPushSave).setOnClickListener(btn ->
+                commitPush(inPushHost, inPushPort, tvPushState, true));
+
+        v.findViewById(R.id.btnPushTest).setOnClickListener(btn -> {
+            final String host = commitPush(inPushHost, inPushPort, tvPushState, false);
+            if (host == null) return;
+            tvPushHint.setText("连接中…");
+            com.lateshow.app.util.PushClient.ping(host, PrefStore.get().pushPort(),
+                    new com.lateshow.app.util.PushClient.ProbeCb() {
+                        @Override public void onOk(int port, long ms) {
+                            if (!isAdded()) return;
+                            tvPushHint.setText("已连接 · 端口 " + port + " · " + ms + " ms");
+                        }
+
+                        @Override public void onErr(String msg) {
+                            if (!isAdded()) return;
+                            // 端口漂移兜底：电视端口从 28256 起、被占用自动 +1，
+                            // 用户填死的值经常已经失效，直接扫一遍最省事。
+                            tvPushHint.setText(msg + "，正在扫描端口…");
+                            com.lateshow.app.util.PushClient.scanPorts(host,
+                                    new com.lateshow.app.util.PushClient.ProbeCb() {
+                                        @Override public void onOk(int port, long ms2) {
+                                            if (!isAdded()) return;
+                                            PrefStore.get().setPushPort(port);
+                                            inPushPort.setText(String.valueOf(port));
+                                            renderPushState(tvPushState);
+                                            tvPushHint.setText("已在端口 " + port + " 找到电视，已自动填好");
+                                        }
+
+                                        @Override public void onErr(String msg2) {
+                                            if (!isAdded()) return;
+                                            tvPushHint.setText(msg2);
+                                        }
+                                    });
+                        }
+                    });
+        });
 
         // 播放偏好：进度条帧预览（全屏播放器拖动时显示对应画面）
         android.widget.Switch swFramePreview = v.findViewById(R.id.swFramePreview);
@@ -387,6 +434,69 @@ public class SettingsFragment extends Fragment
             setter.accept(on);
             toast(on ? title + "已开启" : offHint);
         });
+    }
+
+    // ==================== 电视推送：目标地址保存与探活 ====================
+
+    /**
+     * 保存推送目标并做基本校验。
+     *
+     * <p>兼容用户从电视设置页/日志里整段复制过来的地址（{@code http://192.168.1.5:28257}）：
+     * 其中的端口优先于输入框里的值，避免「粘了带端口的地址却仍用旧端口」。
+     *
+     * @param toastOk 保存成功是否弹提示（「测试连接」路径不需要）
+     * @return 归一化后的 host；校验不通过返回 null
+     */
+    private String commitPush(EditText inHost, EditText inPort, TextView state, boolean toastOk) {
+        String raw = inHost.getText() == null ? "" : inHost.getText().toString().trim();
+        String host = com.lateshow.app.util.PushClient.normalizeHost(raw);
+        if (host.isEmpty()) {
+            toast("请先填电视的局域网 IP");
+            return null;
+        }
+        if (!com.lateshow.app.util.PushClient.isPrivateHost(host)) {
+            toast("只支持局域网地址（192.168.x.x / 10.x.x.x / 172.16-31.x.x）");
+            return null;
+        }
+        int port = parsePortFromRaw(raw);
+        if (port <= 0 || port > 65535) port = parseIntSafe(inPort.getText().toString());
+        if (port <= 0 || port > 65535) port = com.lateshow.app.util.PushClient.DEFAULT_PORT;
+
+        PrefStore.get().setPushHost(host);
+        PrefStore.get().setPushPort(port);
+        inHost.setText(host);
+        inPort.setText(String.valueOf(port));
+        renderPushState(state);
+        if (toastOk) toast("已保存电视地址");
+        return host;
+    }
+
+    /** 从用户粘贴的整段地址里抠端口；没有则返回 -1。 */
+    private static int parsePortFromRaw(String raw) {
+        if (raw == null) return -1;
+        String v = raw.trim();
+        if (v.startsWith("http://")) v = v.substring(7);
+        else if (v.startsWith("https://")) v = v.substring(8);
+        int slash = v.indexOf('/');
+        if (slash >= 0) v = v.substring(0, slash);
+        int colon = v.indexOf(':');
+        if (colon > 0 && colon == v.lastIndexOf(':')) {
+            try {
+                return Integer.parseInt(v.substring(colon + 1).trim());
+            } catch (NumberFormatException ignored) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    /** 标题右侧状态：未配置 / host:port。 */
+    private void renderPushState(TextView tv) {
+        if (tv == null) return;
+        String host = PrefStore.get().pushHost();
+        tv.setText(host.isEmpty()
+                ? "未配置"
+                : host + ":" + PrefStore.get().pushPort());
     }
 
     // ==================== 播放源连接测试：标题延迟 + 模块有效状态 ====================

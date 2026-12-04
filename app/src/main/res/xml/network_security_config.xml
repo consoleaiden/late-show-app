@@ -9,9 +9,17 @@
       localhost / 10.0.2.2 —— 本地调试与模拟器
     若需要新增 HTTP 后端主机，请改用 HTTPS（推荐），或把域名追加到本文件后重新发版。
     后端 HTTPS 就绪后（见后端协同报告 B-09）应删除整个 domain-config，全局禁用明文。
+
+    【局域网电视推送例外】base-config 已放开明文，原因：
+      「一键推送」要把 m3u8 链接 POST 到电视端（Selene-TV 的 Ktor 服务器），
+      地址是 192.168.x.x / 10.x.x.x 这类局域网 IP。而 Android 的 network-security-config
+      不支持 IP 段或通配 IP —— 电视 IP 是运行时才知道的，写不进静态白名单。
+      因此只能全局放开明文，把约束下沉到代码：PushClient 只接受 RFC1918 私网地址，
+      公网目标一律拒绝（见 util/PushClient.java 的 isPrivateHost）。
+      后端 baseUrl 仍由 PrefStore.validateBaseUrl 强制 https，A-01 的核心约束不受影响。
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

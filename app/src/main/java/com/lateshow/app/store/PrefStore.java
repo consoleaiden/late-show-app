@@ -598,6 +598,56 @@ public final class PrefStore {
         return Math.min(sec, 600);
     }
 
+    // ---------- 电视推送（一键推送到 Selene-TV） ----------
+
+    /** 电视端局域网 IP；空串 = 未配置（播放页按钮会引导去设置）。 */
+    public String pushHost() {
+        String v = sp.getString("push_host", "");
+        return v == null ? "" : v.trim();
+    }
+
+    /**
+     * 保存电视端地址。会顺手把用户粘贴的整段地址拆开：
+     * {@code http://192.168.1.5:28257/xxx} → host 存 {@code 192.168.1.5}，端口存 28257。
+     * 这样从电视设置页二维码/日志里复制整条 URL 也能直接用。
+     */
+    public void setPushHost(String host) {
+        String v = host == null ? "" : host.trim();
+        if (v.startsWith("http://")) v = v.substring(7);
+        else if (v.startsWith("https://")) v = v.substring(8);
+        int slash = v.indexOf('/');
+        if (slash >= 0) v = v.substring(0, slash);
+        // 只处理 IPv4/主机名形式的 host:port；IPv6 字面量（含多个冒号）原样保留
+        int colon = v.indexOf(':');
+        if (colon > 0 && colon == v.lastIndexOf(':')) {
+            String portPart = v.substring(colon + 1).trim();
+            try {
+                int p = Integer.parseInt(portPart);
+                if (p > 0 && p <= 65535) sp.edit().putInt("push_port", p).apply();
+                v = v.substring(0, colon);
+            } catch (NumberFormatException ignored) {
+                // 冒号后面不是端口，按原样保留
+            }
+        }
+        sp.edit().putString("push_host", v).apply();
+    }
+
+    /** 电视端端口。默认 28256 —— Selene-TV 的起始端口，被占用时它会自动 +1。 */
+    public int pushPort() {
+        int p = sp.getInt("push_port", 28256);
+        return (p <= 0 || p > 65535) ? 28256 : p;
+    }
+
+    public void setPushPort(int port) {
+        if (port <= 0 || port > 65535) port = 28256;
+        sp.edit().putInt("push_port", port).apply();
+    }
+
+    /** 是否已配置电视地址（决定播放页「一键推送」是直接推还是先提示去设置）。 */
+    public boolean hasPushTarget() {
+        return !pushHost().isEmpty();
+    }
+
     // ---------- 播放偏好：播放地址 / 下载按钮显隐 ----------
 
     public boolean showStreamTools() {

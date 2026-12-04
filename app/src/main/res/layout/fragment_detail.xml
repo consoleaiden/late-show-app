@@ -377,6 +377,16 @@
                                 android:letterSpacing="0.06" />
 
                             <androidx.appcompat.widget.AppCompatImageView
+                                android:id="@+id/btnPush"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_marginLeft="10dp"
+                                android:padding="12dp"
+                                android:background="@drawable/bg_episode"
+                                android:src="@drawable/ic_cast"
+                                android:contentDescription="推送到电视" />
+
+                            <androidx.appcompat.widget.AppCompatImageView
                                 android:id="@+id/btnFav"
                                 android:layout_width="46dp"
                                 android:layout_height="46dp"

@@ -15,7 +15,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.LateShow">
 
         <!-- 开屏（品牌启动动画）：LAUNCHER 入口，编排完自动进主页，可点击跳过 -->

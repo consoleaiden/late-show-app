@@ -212,6 +212,10 @@ public class DetailFragment extends Fragment
     /** 标签胶囊的程序化底：随播放态一起改色，避免浅底上压一块深色（见 applyTagChipTint） */
     private final List<GradientDrawable> tagChipBg = new ArrayList<>();
     private ImageView btnFav;
+    /** 一键推送到电视（播放/收藏之间的投屏按钮） */
+    private ImageView btnPush;
+    /** 点击推送时还没起播：置位后由 playUrl() 在地址确定后补推一次 */
+    private boolean pushAfterStart = false;
     private RecyclerView lines;
     /** 选集网格：普通 LinearLayout 按行手动铺（一页 32~40 格，见 renderEpisodes 注释） */
     private LinearLayout epGrid;
@@ -356,6 +360,11 @@ public class DetailFragment extends Fragment
         btnPlay = v.findViewById(R.id.btnPlay);
         btnPlay.setBackground(accentBtnBg());
         btnFav = v.findViewById(R.id.btnFav);
+        btnPush = v.findViewById(R.id.btnPush);
+        // 与收藏按钮未选中态同色，保证两个圆形按钮视觉一致（颜色随主题 t2 走）
+        if (btnPush != null) {
+            com.lateshow.app.util.Icons.tint(btnPush, getColor(R.color.t2));
+        }
         epCount = v.findViewById(R.id.epCount);
         chipSource = v.findViewById(R.id.chipSource);
         // 「源站」胶囊行首圆点：XML 里写死 dot_acc（@color/acc），运行时按方案主色重画
@@ -515,6 +524,7 @@ public class DetailFragment extends Fragment
             return true;
         });
         btnFav.setOnClickListener(x -> toggleFav());
+        if (btnPush != null) btnPush.setOnClickListener(x -> pushToTv());
         syncFavState(false);
 
         loadDetail();
@@ -2774,6 +2784,62 @@ public class DetailFragment extends Fragment
         } else {
             player.play();
         }
+        // 用户点推送时还没起播：此刻地址已确定，补推一次
+        if (pushAfterStart) {
+            pushAfterStart = false;
+            doPushToTv();
+        }
+    }
+
+    /**
+     * 一键推送到电视：把当前真正在播的直链发给同一局域网里的 Selene-TV。
+     *
+     * <p>还没起播时先起播再推（置 {@link #pushAfterStart}，由 {@link #playUrl} 在地址确定后补推），
+     * 否则用户得先手动点一次播放才有东西可推。
+     */
+    private void pushToTv() {
+        if (!PrefStore.get().hasPushTarget()) {
+            toast("还没设置电视地址：设置 → 电视推送");
+            return;
+        }
+        if (curPlayUrl == null || curPlayUrl.isEmpty()) {
+            pushAfterStart = true;
+            toast("正在解析播放地址…");
+            playCurrent(0);
+            // 兜底：起播失败时别让标记一直挂着，否则下次正常播放会突然推送
+            if (getView() != null) getView().postDelayed(() -> pushAfterStart = false, 5000);
+            return;
+        }
+        doPushToTv();
+    }
+
+    /** 真正执行推送。地址取 decorate 之后的 —— 与全屏播放页保持同一口径。 */
+    private void doPushToTv() {
+        if (curPlayUrl == null || curPlayUrl.isEmpty()) {
+            toast("还没有可推送的地址");
+            return;
+        }
+        String host = PrefStore.get().pushHost();
+        int port = PrefStore.get().pushPort();
+        String url = VodSyncApi.get().decorate(curPlayUrl);
+        String name = title == null ? "" : title;
+        if (curEp >= 0) {
+            String ep = epName(curEp);
+            if (ep != null && !ep.isEmpty()) name = name + " · " + ep;
+        }
+        toast("正在推送到 " + host + ":" + port);
+        com.lateshow.app.util.PushClient.push(host, port, url, name,
+                com.lateshow.app.util.PlayHeaders.UA, new com.lateshow.app.util.PushClient.Cb() {
+                    @Override public void onOk(String msg) {
+                        if (!isAdded()) return;
+                        toast(msg);
+                    }
+
+                    @Override public void onErr(String msg) {
+                        if (!isAdded()) return;
+                        toast(msg);
+                    }
+                });
     }
 
     private static final String[] MEDIA_EXT =

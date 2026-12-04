@@ -764,6 +764,139 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- 电视推送：一键推送到同局域网的 Selene-TV（播放页右上角「TV」按钮用） -->
+        <LinearLayout
+            android:id="@+id/cardPush"
+            style="@style/SettingsCard"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/hdrPush"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:background="@null">
+
+                <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="电视推送" />
+
+                <TextView
+                    android:id="@+id/tvPushState"
+                    style="@style/MetaLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:text="未配置" />
+
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/arPush"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/t3"
+                    android:contentDescription="展开" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/panelPush"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="在播放页点右上角「TV」，把当前视频推到同一局域网里运行的 Selene-TV。电视端需保持 App 在运行；端口默认 28256，被占用时电视会自动顺延，测试连接失败会自动扫一遍。"
+                    android:textSize="10.5sp"
+                    android:textColor="@color/t2"
+                    android:lineSpacingMultiplier="1.5" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/inputPushHost"
+                        android:layout_width="0dp"
+                        android:layout_weight="2"
+                        android:layout_height="44dp"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:background="@drawable/bg_field"
+                        android:hint="电视 IP，如 192.168.1.8"
+                        android:textSize="12sp"
+                        android:textColor="@color/t1"
+                        android:textColorHint="@color/t3"
+                        android:inputType="text"
+                        android:maxLines="1" />
+
+                    <EditText
+                        android:id="@+id/inputPushPort"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="44dp"
+                        android:layout_marginLeft="10dp"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:background="@drawable/bg_field"
+                        android:hint="端口"
+                        android:textSize="12sp"
+                        android:textColor="@color/t1"
+                        android:textColorHint="@color/t3"
+                        android:inputType="number"
+                        android:maxLength="5"
+                        android:maxLines="1" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnPushTest"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="44dp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_field"
+                        android:text="测试连接"
+                        android:textSize="12.5sp"
+                        android:textColor="@color/t1" />
+
+                    <TextView
+                        android:id="@+id/btnPushSave"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="44dp"
+                        android:layout_marginLeft="10dp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_field"
+                        android:text="保存"
+                        android:textSize="12.5sp"
+                        android:textColor="@color/t1" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvPushHint"
+                    style="@style/MetaLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textAllCaps="false"
+                    android:text="电视的「设置 → Web 遥控器」里能看到本机 IP 与端口" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- 智能去广告：独立模块，与「播放偏好」平级，位于其下方 -->
         <LinearLayout
             style="@style/SettingsCard"
